@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>গ্রীন হাউজ এগ্রো নার্সারি </title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Noto Sans Bengali",sans-serif;background:#f1f8f3;color:#17351f}
+header{background:linear-gradient(135deg,#087f23,#16a34a);color:white;padding:22px 15px;text-align:center}
+header h1{margin:0;font-size:28px}
+header p{margin:8px 0 0}
+.container{max-width:1100px;margin:auto;padding:18px}
+.card{background:white;border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:0 5px 20px #0001}
+.hero{background:linear-gradient(135deg,#dcfce7,#bbf7d0);text-align:center}
+.hero h2{font-size:27px;margin:5px}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.product{border:1px solid #dbe9df;border-radius:15px;overflow:hidden;background:white}
+.product img{width:100%;height:190px;object-fit:cover}
+.product .info{padding:14px}
+.price{color:#07913a;font-size:20px;font-weight:bold}
+button{border:0;border-radius:10px;padding:12px 15px;background:#16a34a;color:white;font-weight:bold;cursor:pointer;width:100%;margin-top:8px}
+input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:10px}
+@media(max-width:700px){.products{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.products{grid-template-columns:1fr}}
+footer{background:#12351e;color:white;text-align:center;padding:25px;margin-top:25px}
+</style>
+</head>
+<body>
+
+<header>
+<h1 id="siteName">Greenhouse Agro Nursery,</h1>
+<p id="tagline">বিশুদ্ধ কৃষি পণ্য ও উন্নত চারা</p>
+</header>
+
+<div class="container">
+
+<div class="card hero">
+<h2>🌱 কৃষির বিশ্বস্ত ঠিকানা</h2>
+<p>উন্নতমানের চারা, বীজ ও কৃষি পণ্য সংগ্রহ করুন।</p>
+</div>
+
+<div class="card">
+<h2>🌾 আমাদের পণ্য</h2>
+<div id="products" class="products"></div>
+</div>
+
+<div class="card">
+<h2>📞 যোগাযোগ</h2>
+<p><b>📱 ফোন:</b> <span id="phone"></span></p>
+<p><b>📍 ঠিকানা:</b> <span id="address"></span></p>
+</div>
+
+<div class="card">
+<h2>🛒 অর্ডার করুন</h2>
+<input id="customerName" placeholder="আপনার নাম">
+<input id="customerPhone" placeholder="মোবাইল নম্বর">
+<input id="productName" placeholder="পণ্যের নাম">
+<input id="quantity" type="number" placeholder="পরিমাণ">
+<textarea id="customerAddress" placeholder="ডেলিভারি ঠিকানা"></textarea>
+<button onclick="order()">📦 অর্ডার পাঠান</button>
+</div>
+
+</div>
+
+<footer>
+<p>© <span id="footerName">Green Agro</span> — All Rights Reserved</p>
+</footer>
+
+<script>
+const DB={
+ get(k,f){
+  try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}
+ },
+ set(k,v){localStorage.setItem(k,JSON.stringify(v))}
+};
+
+function load(){
+ const s=DB.get("agroSettings",{
+  name:"Green Agro",
+  tagline:"বিশুদ্ধ কৃষি পণ্য ও উন্নত চারা",
+  phone:"01700000000",
+  address:"গাড়িদহ, শেরপুর, বগুড়া"
+ });
+
+ document.getElementById("siteName").textContent=s.name;
+ document.getElementById("footerName").textContent=s.name;
+ document.getElementById("tagline").textContent=s.tagline;
+ document.getElementById("phone").textContent=s.phone;
+ document.getElementById("address").textContent=s.address;
+
+ const products=DB.get("agroProducts",[]);
+ const box=document.getElementById("products");
+ box.innerHTML="";
+
+ if(!products.length){
+  box.innerHTML="<p>বর্তমানে কোনো পণ্য যোগ করা হয়নি।</p>";
+  return;
+ }
+
+ products.filter(p=>p.active!==false).forEach(p=>{
+  const div=document.createElement("div");
+  div.className="product";
+  div.innerHTML=`
+   <img src="${safe(p.image)}" onerror="this.src='https://via.placeholder.com/600x400?text=Agro+Product'">
+   <div class="info">
+    <h3>${safe(p.name)}</h3>
+    <p>${safe(p.description)}</p>
+    <div class="price">৳${Number(p.price).toFixed(2)}</div>
+    <button onclick="selectProduct('${p.id}')">🛒 অর্ডার করুন</button>
+   </div>`;
+  box.appendChild(div);
+ });
+}
+
+function selectProduct(id){
+ const products=DB.get("agroProducts",[]);
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ document.getElementById("productName").value=p.name;
+ window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+function order(){
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("customerPhone").value.trim();
+ const product=document.getElementById("productName").value.trim();
+ const quantity=document.getElementById("quantity").value;
+ const address=document.getElementById("customerAddress").value.trim();
+
+ if(!name||!phone||!product||!quantity||!address){
+  alert("সব তথ্য পূরণ করুন");
+  return;
+ }
+
+ const orders=DB.get("agroOrders",[]);
+ orders.push({
+  id:Date.now().toString(),
+  name,phone,product,quantity,address,
+  status:"pending",
+  date:new Date().toLocaleString("bn-BD")
+ });
+ DB.set("agroOrders",orders);
+
+ alert("✅ আপনার অর্ডার সফলভাবে পাঠানো হয়েছে।");
+
+ document.getElementById("customerName").value="";
+ document.getElementById("customerPhone").value="";
+ document.getElementById("productName").value="";
+ document.getElementById("quantity").value="";
+ document.getElementById("customerAddress").value="";
+}
+
+function safe(x){
+ return String(x??"")
+ .replaceAll("&","&amp;")
+ .replaceAll("<","&lt;")
+ .replaceAll(">","&gt;")
+ .replaceAll('"',"&quot;")
+ .replaceAll("'","&#039;");
+}
+
+load();
+</script>
+</body>
+</html>
